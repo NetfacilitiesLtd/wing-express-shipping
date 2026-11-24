@@ -44,6 +44,7 @@ origin?: string | null;
   package_description: string | null;
   package_weight: number | null;
   estimated_delivery: string | null;
+  expected_release_date?: string | null;
 };
 
 type TrackingEvent = {
@@ -52,6 +53,21 @@ type TrackingEvent = {
   location: string;
   description: string | null;
   event_time: string;
+};
+
+type StorageCharges = {
+  currency: string;
+  daily_demurrage_rate: number;
+  free_storage_days: number;
+  demurrage_enabled: boolean;
+  demurrage_amount: number;
+  additional_charges: {
+    description: string;
+    amount: number;
+  }[];
+  total_charges: number;
+  payments_recorded: number;
+  outstanding_balance: number;
 };
 
 function TrackPageContent() {
@@ -92,7 +108,8 @@ function TrackPageContent() {
   const [updates, setUpdates] = useState<TrackingEvent[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-
+const [storageCharges, setStorageCharges] =
+  useState<StorageCharges | null>(null);
   const searchShipment = async (trackingValue: string) => {
     const value = trackingValue.trim().toUpperCase();
 
@@ -157,31 +174,114 @@ function TrackPageContent() {
         }
 
         if (storageData) {
-          setShipment({
-            ...storageData,
-            current_location: storageData.storage_location,
-            status: storageData.status,
-            shipment_type: "Storage",
-            package_description: storageData.asset_description || storageData.asset_name,
-            origin_city: "",
-            origin_country: "",
-            destination_city: "",
-            destination_country: "",
-          } as any);
+  const { data: settings } = await supabase
+    .from("storage_charge_settings")
+    .select("*")
+    .eq("storage_record_id", storageData.id)
+    .maybeSingle();
 
-          setUpdates([
-            {
-              id: storageData.id,
-              status: storageData.status,
-              location: storageData.storage_location,
-              description: `Asset securely stored: ${storageData.asset_name}`,
-              event_time: storageData.storage_start_date,
-            } as any,
-          ]);
+  const { data: additionalCharges } = await supabase
+    .from("storage_additional_charges")
+    .select("description, amount, currency")
+    .eq("storage_record_id", storageData.id);
 
-          return;
-        }
+  const { data: payments } = await supabase
+    .from("storage_charge_payments")
+    .select("amount, currency")
+    .eq("storage_record_id", storageData.id);
 
+  const startDate = new Date(
+  `${storageData.storage_start_date}T00:00:00`
+);
+
+const today = new Date();
+
+const endDate = new Date(
+  today.getFullYear(),
+  today.getMonth(),
+  today.getDate()
+);
+
+const storageDuration = Math.max(
+  0,
+  Math.floor(
+    (endDate.getTime() - startDate.getTime()) /
+      (1000 * 60 * 60 * 24)
+  )
+);
+
+  const freeDays = Number(settings?.free_storage_days || 0);
+
+  const chargeableDays = Math.max(
+    0,
+    storageDuration - freeDays
+  );
+
+  const dailyRate = Number(settings?.daily_demurrage_rate || 0);
+
+  const demurrageAmount =
+    settings?.demurrage_enabled
+      ? chargeableDays * dailyRate
+      : 0;
+
+  const extraCharges = (additionalCharges || []).map((charge) => ({
+    description: charge.description,
+    amount: Number(charge.amount),
+  }));
+
+  const additionalTotal = extraCharges.reduce(
+    (sum, charge) => sum + charge.amount,
+    0
+  );
+
+  const paymentsTotal = (payments || []).reduce(
+    (sum, payment) => sum + Number(payment.amount),
+    0
+  );
+
+  const totalCharges = demurrageAmount + additionalTotal;
+
+  const currency = settings?.currency || "USD";
+
+  const storageCharges: StorageCharges = {
+    currency,
+    daily_demurrage_rate: dailyRate,
+    free_storage_days: freeDays,
+    demurrage_enabled: settings?.demurrage_enabled ?? false,
+    demurrage_amount: demurrageAmount,
+    additional_charges: extraCharges,
+    total_charges: totalCharges,
+    payments_recorded: paymentsTotal,
+    outstanding_balance: Math.max(0, totalCharges - paymentsTotal),
+  };
+
+  setStorageCharges(storageCharges);
+
+  setShipment({
+    ...storageData,
+    current_location: storageData.storage_location,
+    status: storageData.status,
+    shipment_type: "Storage",
+    package_description:
+      storageData.asset_description || storageData.asset_name,
+    origin_city: "",
+    origin_country: "",
+    destination_city: "",
+    destination_country: "",
+  } as any);
+
+  setUpdates([
+    {
+      id: storageData.id,
+      status: storageData.status,
+      location: storageData.storage_location,
+      description: `Asset securely stored: ${storageData.asset_name}`,
+      event_time: storageData.storage_start_date,
+    } as any,
+  ]);
+
+  return;
+}
         setError(
           "We could not find a shipment with that tracking number. Please check the number and try again."
         );
@@ -600,32 +700,133 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
               </div>
             </div>
           </div>
+{/* Storage Charges Summary */}
+{shipment.shipment_type === "Storage" && storageCharges && (
+  <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div className="mb-6">
+      <h3 className="text-xl font-black text-slate-900">
+        Storage Charges & Payment Summary
+      </h3>
+      <p className="mt-1 text-sm text-slate-500">
+        Current charges associated with your stored asset.
+      </p>
+    </div>
 
-          {/* Estimated Delivery */}
-          <div className="mt-6 rounded-2xl border border-blue-100 bg-blue-50 p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
-                  <Clock3 className="h-5 w-5 text-blue-700" />
-                </div>
+    <div className="space-y-4">
+      <div className="flex justify-between gap-4">
+        <span className="text-slate-600">Daily Demurrage Rate</span>
+        <strong>
+          {storageCharges.currency} {storageCharges.daily_demurrage_rate.toFixed(2)}
+        </strong>
+      </div>
 
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide text-blue-600">
-                    {t.estimatedDelivery}
-                  </p>
+      <div className="flex justify-between gap-4">
+        <span className="text-slate-600">Free Storage Days</span>
+        <strong>{storageCharges.free_storage_days} days</strong>
+      </div>
 
-                  <p className="mt-1 font-black text-slate-900">
-                    {formatDate(shipment.estimated_delivery)}
-                  </p>
-                </div>
-              </div>
+      <div className="flex justify-between gap-4">
+        <span className="text-slate-600">Calculated Demurrage</span>
+        <strong>
+          {storageCharges.currency} {storageCharges.demurrage_amount.toFixed(2)}
+        </strong>
+      </div>
 
-              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
-                <CheckCircle2 className="h-5 w-5" />
-                Shipment status updated
-              </div>
+      <div className="border-t border-slate-200 pt-4">
+        <h4 className="mb-3 font-bold text-slate-800">
+          Additional Charges
+        </h4>
+
+        {storageCharges.additional_charges.length > 0 ? (
+          storageCharges.additional_charges.map((charge, index) => (
+            <div key={index} className="mb-2 flex justify-between gap-4">
+              <span className="text-slate-600">{charge.description}</span>
+              <strong>
+                {storageCharges.currency} {charge.amount.toFixed(2)}
+              </strong>
             </div>
-          </div>
+          ))
+        ) : (
+          <p className="text-sm text-slate-500">
+            No additional charges.
+          </p>
+        )}
+      </div>
+
+      <div className="border-t border-slate-200 pt-4">
+        <div className="flex justify-between text-lg font-black">
+          <span>Total Charges</span>
+          <span>
+            {storageCharges.currency} {storageCharges.total_charges.toFixed(2)}
+          </span>
+        </div>
+
+        <div className="mt-4 flex justify-between">
+          <span className="text-slate-600">Payments Recorded</span>
+          <strong>
+            {storageCharges.currency} {storageCharges.payments_recorded.toFixed(2)}
+          </strong>
+        </div>
+
+        <div className="mt-4 flex justify-between text-lg font-black text-red-600">
+          <span>Outstanding Balance</span>
+          <span>
+            {storageCharges.currency} {storageCharges.outstanding_balance.toFixed(2)}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <p className="mt-5 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+      Please contact Wing Express Shipping for payment information and assistance.
+    </p>
+    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+  <p className="text-sm font-bold text-amber-900">
+    Important: Daily Demurrage
+  </p>
+  <p className="mt-1 text-sm leading-6 text-amber-800">
+    Daily demurrage continues to accrue for every chargeable day
+    that your asset remains in storage. Your outstanding balance
+    will increase accordingly until the asset is released.
+  </p>
+</div>
+  </div>
+)}
+          {/* Estimated Delivery / Expected Release Date */}
+<div className="mt-6 rounded-2xl border border-blue-100 bg-blue-50 p-6">
+  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex items-center gap-4">
+      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white">
+        <Clock3 className="h-5 w-5 text-blue-700" />
+      </div>
+
+      <div>
+        <p className="text-xs font-bold uppercase tracking-wide text-blue-600">
+          {shipment.shipment_type === "Storage"
+            ? "Expected Release Date"
+            : t.estimatedDelivery}
+        </p>
+
+        <p className="mt-1 font-black text-slate-900">
+          {shipment.shipment_type === "Storage"
+            ? shipment.expected_release_date
+              ? formatDate(shipment.expected_release_date)
+              : "Not specified"
+            : formatDate(shipment.estimated_delivery)}
+        </p>
+      </div>
+    </div>
+
+    <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+      <CheckCircle2 className="h-5 w-5" />
+      {shipment.shipment_type === "Storage"
+        ? "Storage status updated"
+        : "Shipment status updated"}
+    </div>
+  </div>
+</div>
+
+              
 
           {/* Tracking Timeline */}
           <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">

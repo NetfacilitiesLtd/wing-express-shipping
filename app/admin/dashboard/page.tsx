@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 import {
-    ArrowRight,
+  ArrowRight,
   Archive,
   BarChart3,
   CheckCircle2,
@@ -18,6 +18,7 @@ import {
   Truck,
   Users,
   Warehouse,
+  Receipt,
 } from "lucide-react";
 
 
@@ -115,7 +116,13 @@ export default function AdminDashboardPage() {
   <Warehouse className="h-5 w-5" />
   Storage
 </a>
-
+<a
+  href="/admin/storage-charges"
+  className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
+>
+  <Receipt className="h-5 w-5" />
+  Storage Charges
+</a>
               <a
                 href="/admin/customers"
                 className="flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
