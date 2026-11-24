@@ -174,45 +174,20 @@ const [storageCharges, setStorageCharges] =
         }
 
         if (storageData) {
- const { data: settings, error: settingsError } = await supabase
-    .from("storage_charge_settings")
-    .select("*")
-    .eq("storage_record_id", storageData.id)
-    .maybeSingle();
+ const { data: chargeData, error: chargeError } = await supabase
+  .rpc("get_public_storage_charges", {
+    p_tracking_number: storageData.tracking_number,
+  });
 
-  const { data: additionalCharges, error: chargesError } = await supabase
-    .from("storage_additional_charges")
-    .select("description, amount, currency")
-    .eq("storage_record_id", storageData.id);
+const settings = chargeData?.settings ?? null;
+const additionalCharges = chargeData?.additional_charges ?? [];
+const payments = chargeData?.payments ?? [];
 
-  const { data: payments, error: paymentsError } = await supabase
-    .from("storage_charge_payments")
-    .select("amount, currency")
-    .eq("storage_record_id", storageData.id);
-console.log("STORAGE CHARGES DEBUG:", {
+console.log("STORAGE CHARGES RESULT:", {
   trackingNumber: storageData.tracking_number,
-  storageRecordId: storageData.id,
-  settings,
-  settingsError,
-  additionalCharges,
-  chargesError,
-  payments,
-  paymentsError,
+  chargeData,
+  chargeError,
 });
-alert(
-  JSON.stringify(
-    {
-      settings,
-      settingsError,
-      additionalCharges,
-      chargesError,
-      payments,
-      paymentsError,
-    },
-    null,
-    2
-  )
-);
   const startDate = new Date(
   `${storageData.storage_start_date}T00:00:00`
 );
@@ -247,20 +222,23 @@ const storageDuration = Math.max(
       ? chargeableDays * dailyRate
       : 0;
 
-  const extraCharges = (additionalCharges || []).map((charge) => ({
+  const extraCharges = (additionalCharges || []).map(
+  (charge: { description: string; amount: number | string }) => ({
     description: charge.description,
     amount: Number(charge.amount),
-  }));
+  })
+);
 
-  const additionalTotal = extraCharges.reduce(
-    (sum, charge) => sum + charge.amount,
-    0
-  );
+const additionalTotal = extraCharges.reduce(
+  (sum: number, charge: { amount: number }) => sum + charge.amount,
+  0
+);
 
-  const paymentsTotal = (payments || []).reduce(
-    (sum, payment) => sum + Number(payment.amount),
-    0
-  );
+ const paymentsTotal = (payments || []).reduce(
+  (sum: number, payment: { amount: number | string }) =>
+    sum + Number(payment.amount),
+  0
+);
 
   const totalCharges = demurrageAmount + additionalTotal;
 
