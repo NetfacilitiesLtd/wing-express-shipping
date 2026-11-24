@@ -199,6 +199,20 @@ console.log("STORAGE CHARGES DEBUG:", {
   payments,
   paymentsError,
 });
+alert(
+  JSON.stringify(
+    {
+      settings,
+      settingsError,
+      additionalCharges,
+      chargesError,
+      payments,
+      paymentsError,
+    },
+    null,
+    2
+  )
+);
   const startDate = new Date(
   `${storageData.storage_start_date}T00:00:00`
 );
