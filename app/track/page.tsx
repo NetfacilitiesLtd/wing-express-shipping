@@ -174,22 +174,31 @@ const [storageCharges, setStorageCharges] =
         }
 
         if (storageData) {
-  const { data: settings } = await supabase
+ const { data: settings, error: settingsError } = await supabase
     .from("storage_charge_settings")
     .select("*")
     .eq("storage_record_id", storageData.id)
     .maybeSingle();
 
-  const { data: additionalCharges } = await supabase
+  const { data: additionalCharges, error: chargesError } = await supabase
     .from("storage_additional_charges")
     .select("description, amount, currency")
     .eq("storage_record_id", storageData.id);
 
-  const { data: payments } = await supabase
+  const { data: payments, error: paymentsError } = await supabase
     .from("storage_charge_payments")
     .select("amount, currency")
     .eq("storage_record_id", storageData.id);
-
+console.log("STORAGE CHARGES DEBUG:", {
+  trackingNumber: storageData.tracking_number,
+  storageRecordId: storageData.id,
+  settings,
+  settingsError,
+  additionalCharges,
+  chargesError,
+  payments,
+  paymentsError,
+});
   const startDate = new Date(
   `${storageData.storage_start_date}T00:00:00`
 );
