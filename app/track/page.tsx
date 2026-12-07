@@ -27,6 +27,7 @@ type Shipment = {
   customer_name: string;
   customer_email: string | null;
   customer_phone: string | null;
+  sender_address: string | null;
   recipient_name: string | null;
   recipient_phone: string | null;
   recipient_email: string | null;
@@ -134,6 +135,7 @@ const [storageCharges, setStorageCharges] =
             customer_name,
             customer_email,
             customer_phone,
+            sender_address,
             recipient_name,
             recipient_phone,
             recipient_email,
@@ -625,6 +627,28 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
             </div>
 
             <div className="mt-8 grid gap-6 sm:grid-cols-2">
+              {/* Sender */}
+<div>
+  <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
+    Sender Information
+  </p>
+
+  <p className="mt-2 font-bold text-slate-900">
+    {shipment.customer_name || "Not specified"}
+  </p>
+
+  <p className="mt-1 text-sm text-slate-600">
+    {shipment.customer_phone || "Not specified"}
+  </p>
+
+  <p className="mt-1 text-sm text-slate-600">
+    {shipment.customer_email || "Not specified"}
+  </p>
+
+  <p className="mt-1 text-sm text-slate-600">
+    {shipment.sender_address || "Not specified"}
+  </p>
+</div>
               {/* Recipient */}
               <div>
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-400">

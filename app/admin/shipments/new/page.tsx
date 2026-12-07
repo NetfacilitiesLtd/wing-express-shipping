@@ -23,6 +23,7 @@ export default function NewShipmentPage() {
     customer_name: "",
     customer_email: "",
     customer_phone: "",
+    sender_address: "",
     recipient_name: "",
     recipient_phone: "",
     recipient_email: "",
@@ -77,6 +78,7 @@ const handleCreateShipment = async () => {
   customer_name: formData.customer_name,
   customer_email: formData.customer_email,
   customer_phone: formData.customer_phone,
+  sender_address: formData.sender_address,
   recipient_name: formData.recipient_name,
   recipient_phone: formData.recipient_phone,
   recipient_email: formData.recipient_email,
@@ -189,7 +191,20 @@ onChange={handleChange}
                     />
                   </div>
                 </div>
+<div className="sm:col-span-2">
+  <label className="mb-2 block text-sm font-bold text-slate-700">
+    Sender Address
+  </label>
 
+  <input
+    type="text"
+    name="sender_address"
+    placeholder="Enter sender's full address"
+    value={formData.sender_address}
+    onChange={handleChange}
+    className="w-full rounded-xl border border-slate-200 px-4 py-3.5 text-sm outline-none transition focus:border-blue-500"
+  />
+</div>
                 <div>
                   <label className="mb-2 block text-sm font-bold text-slate-700">
                     Phone Number
