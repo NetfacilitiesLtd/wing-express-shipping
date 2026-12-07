@@ -660,6 +660,23 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
   ? shipment.customer_name || "Not specified"
   : shipment.recipient_name || "Not specified"}
                 </p>
+                <p className="mt-1 text-sm text-slate-600">
+  {shipment.shipment_type === "Storage"
+    ? shipment.customer_phone || "Not specified"
+    : shipment.recipient_phone || "Not specified"}
+</p>
+
+<p className="mt-1 text-sm text-slate-600">
+  {shipment.shipment_type === "Storage"
+    ? shipment.customer_email || "Not specified"
+    : shipment.recipient_email || "Not specified"}
+</p>
+
+<p className="mt-1 text-sm text-slate-600">
+  {shipment.shipment_type === "Storage"
+    ? shipment.customer_address || "Not specified"
+    : shipment.recipient_address || "Not specified"}
+</p>
               </div>
 
               {/* Package Description */}
