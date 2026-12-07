@@ -476,6 +476,7 @@ onChange={handleChange}
                     <option>Box</option>
                     <option>Fragile Package</option>
                     <option>Other</option>
+                    <option>Special Handling Shipment</option>
                   </select>
                 </div>
 
