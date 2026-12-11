@@ -340,11 +340,11 @@ const additionalTotal = extraCharges.reduce(
   const formatDate = (date: string | null) => {
     if (!date) return "Not available";
 
-    return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
+    return new Date(`${date}T00:00:00`).toLocaleDateString(language, {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
   };
 
   const formatEventDate = (date: string) => {
@@ -847,7 +847,7 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
       <div>
         <p className="text-xs font-bold uppercase tracking-wide text-blue-600">
           {shipment.shipment_type === "Storage"
-            ? "Expected Release Date"
+            ? t.expectedReleaseDate
             : t.estimatedDelivery}
         </p>
 
@@ -855,7 +855,7 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
           {shipment.shipment_type === "Storage"
             ? shipment.expected_release_date
               ? formatDate(shipment.expected_release_date)
-              : "Not specified"
+              : t.notSpecified
             : formatDate(shipment.estimated_delivery)}
         </p>
       </div>
@@ -865,7 +865,7 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
   shipment.delivery_delay_reason && (
     <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
       <p className="text-sm font-bold text-amber-900">
-        Delivery Delay Notice
+        {t.deliveryDelayNotice}
       </p>
       <p className="mt-1 text-sm leading-6 text-amber-800">
         {shipment.delivery_delay_reason}
@@ -875,8 +875,8 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
     <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
       <CheckCircle2 className="h-5 w-5" />
       {shipment.shipment_type === "Storage"
-        ? "Storage status updated"
-        : "Shipment status updated"}
+  ? t.storageStatusUpdated
+  : t.shipmentStatusUpdated}
     </div>
   </div>
 </div>
