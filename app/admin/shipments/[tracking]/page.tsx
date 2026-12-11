@@ -30,6 +30,9 @@ export default function ShipmentDetailsPage() {
   const [note, setNote] = useState("");
   const [updates, setUpdates] = useState<any[]>([]);
   const [saved, setSaved] = useState(false);
+  const [estimatedDelivery, setEstimatedDelivery] = useState("");
+const [delayReason, setDelayReason] = useState("");
+const [deliverySaved, setDeliverySaved] = useState(false);
   useEffect(() => {
     const loadShipment = async () => {
       const { data, error } = await supabase
@@ -43,6 +46,8 @@ export default function ShipmentDetailsPage() {
       } else {
         setShipmentData(data);
         setStatus(data.status || "Processing");
+        setEstimatedDelivery(data.estimated_delivery || "");
+setDelayReason(data.delivery_delay_reason || "");
           const { data: trackingData, error: trackingError } = await supabase
     .from("tracking_events")
     .select("*")
@@ -148,7 +153,41 @@ if (!shipmentData) {
     setSaved(false);
   }, 3000);
 };
-  const deleteShipment = async () => {
+  const saveEstimatedDelivery = async () => {
+  if (!estimatedDelivery) {
+    alert("Please select an estimated delivery date.");
+    return;
+  }
+
+  const { error } = await supabase
+    .from("shipments")
+    .update({
+      estimated_delivery: estimatedDelivery,
+      delivery_delay_reason: delayReason.trim() || null,
+    })
+    .eq("id", shipmentData.id);
+
+  if (error) {
+    console.error("Error updating estimated delivery:", error);
+    alert("Failed to update the estimated delivery date.");
+    return;
+  }
+
+  setShipmentData({
+    ...shipmentData,
+    estimated_delivery: estimatedDelivery,
+    delivery_delay_reason: delayReason.trim() || null,
+  });
+
+  setDeliverySaved(true);
+
+  setTimeout(() => {
+    setDeliverySaved(false);
+  }, 3000);
+
+  alert("Estimated delivery date updated successfully.");
+};
+const deleteShipment = async () => {
     const confirmed = window.confirm(
       `Are you sure you want to delete shipment ${shipmentData.tracking_number}? This action cannot be undone.`
     );
@@ -512,6 +551,50 @@ if (!shipmentData) {
                   </select>
                 </div>
 
+                {/* Estimated Delivery Date */}
+<div>
+  <label className="mb-2 block text-sm font-bold text-slate-700">
+    Estimated Delivery Date
+  </label>
+
+  <input
+    type="date"
+    value={estimatedDelivery}
+    onChange={(event) => setEstimatedDelivery(event.target.value)}
+    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+  />
+</div>
+
+{/* Delivery Delay Reason */}
+<div>
+  <label className="mb-2 block text-sm font-bold text-slate-700">
+    Delay Reason (Optional)
+  </label>
+
+  <textarea
+    value={delayReason}
+    onChange={(event) => setDelayReason(event.target.value)}
+    rows={3}
+    placeholder="Explain any delivery delay..."
+    className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+  />
+</div>
+
+<button
+  type="button"
+  onClick={saveEstimatedDelivery}
+  disabled={!estimatedDelivery}
+  className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <Save className="h-5 w-5" />
+  Update Estimated Delivery
+</button>
+
+{deliverySaved && (
+  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-700">
+    Estimated delivery date updated successfully.
+  </div>
+)}
                 {/* Note */}
                 <div>
                   <label className="mb-2 block text-sm font-bold text-slate-700">

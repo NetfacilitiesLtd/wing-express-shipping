@@ -46,6 +46,7 @@ origin?: string | null;
   package_weight: number | null;
   estimated_delivery: string | null;
   expected_release_date?: string | null;
+  delivery_delay_reason?: string | null;
 };
 
 type TrackingEvent = {
@@ -859,6 +860,17 @@ if (currentStatus.includes("under review")) return ClipboardCheck;
       </div>
     </div>
 
+{shipment.shipment_type !== "Storage" &&
+  shipment.delivery_delay_reason && (
+    <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <p className="text-sm font-bold text-amber-900">
+        Delivery Delay Notice
+      </p>
+      <p className="mt-1 text-sm leading-6 text-amber-800">
+        {shipment.delivery_delay_reason}
+      </p>
+    </div>
+  )}
     <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
       <CheckCircle2 className="h-5 w-5" />
       {shipment.shipment_type === "Storage"
