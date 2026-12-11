@@ -151,7 +151,8 @@ const [storageCharges, setStorageCharges] =
             shipping_method,
             package_description,
             package_weight,
-            estimated_delivery
+            estimated_delivery,
+delivery_delay_reason
           `
         )
         .eq("tracking_number", value)
