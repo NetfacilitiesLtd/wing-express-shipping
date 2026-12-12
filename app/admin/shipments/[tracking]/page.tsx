@@ -143,7 +143,7 @@ const newUpdate = {
     hour: "numeric",
     minute: "2-digit",
   }),
-  note: note.trim() || "Shipment tracking information updated.",
+  description: note.trim() || "Shipment tracking information updated.",
 };
 
   setUpdates([newUpdate, ...updates]);
@@ -494,7 +494,7 @@ const deleteShipment = async () => {
                       </div>
 
                       <p className="mt-2 text-sm leading-6 text-slate-500">
-                        {update.note}
+                        {update.description}
                       </p>
                     </div>
                   </div>
