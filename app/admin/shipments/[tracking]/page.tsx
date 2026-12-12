@@ -33,6 +33,11 @@ export default function ShipmentDetailsPage() {
   const [estimatedDelivery, setEstimatedDelivery] = useState("");
 const [delayReason, setDelayReason] = useState("");
 const [deliverySaved, setDeliverySaved] = useState(false);
+const [trackingDateTime, setTrackingDateTime] = useState(() => {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 16);
+});
   useEffect(() => {
     const loadShipment = async () => {
       const { data, error } = await supabase
@@ -96,6 +101,7 @@ if (!shipmentData) {
       status,
       description:
         note.trim() || "Shipment tracking information updated.",
+        event_time: new Date(trackingDateTime).toISOString(),
     });
 
   if (eventError) {
@@ -123,20 +129,22 @@ if (!shipmentData) {
     return;
   }
 
-  const newUpdate = {
-    location: location.trim(),
-    status,
-    date: new Date().toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    }),
-    time: new Date().toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-    }),
-    note: note.trim() || "Shipment tracking information updated.",
-  };
+  const selectedDate = new Date(trackingDateTime);
+
+const newUpdate = {
+  location: location.trim(),
+  status,
+  date: selectedDate.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }),
+  time: selectedDate.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  }),
+  note: note.trim() || "Shipment tracking information updated.",
+};
 
   setUpdates([newUpdate, ...updates]);
   setShipmentData({
@@ -147,6 +155,9 @@ if (!shipmentData) {
 
   setLocation("");
   setNote("");
+  const now = new Date();
+now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+setTrackingDateTime(now.toISOString().slice(0, 16));
   setSaved(true);
 
   setTimeout(() => {
@@ -550,7 +561,23 @@ const deleteShipment = async () => {
 <option value="Delivered">Delivered</option>
                   </select>
                 </div>
+{/* Tracking Event Date and Time */}
+<div>
+  <label className="mb-2 block text-sm font-bold text-slate-700">
+    Tracking Event Date & Time
+  </label>
 
+  <input
+    type="datetime-local"
+    value={trackingDateTime}
+    onChange={(event) => setTrackingDateTime(event.target.value)}
+    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+  />
+
+  <p className="mt-2 text-xs text-slate-500">
+    Select when this tracking event actually happened. You can choose an earlier date.
+  </p>
+</div>
                 {/* Estimated Delivery Date */}
 <div>
   <label className="mb-2 block text-sm font-bold text-slate-700">
