@@ -368,10 +368,11 @@ const additionalTotal = extraCharges.reduce(
 
     if (status === "out for delivery") return Truck;
 
-    if (type.includes("air")) return Plane;
-    if (type.includes("sea")) return Ship;
+if (type.includes("air")) return Plane;
+if (type.includes("sea")) return Ship;
+if (type.includes("road")) return Truck;
 
-    return Package;
+return Package;
   };
 
   const getCurrentLocationIcon = () => {
