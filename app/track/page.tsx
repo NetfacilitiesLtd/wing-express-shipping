@@ -386,7 +386,12 @@ return Package;
       return Warehouse;
     }
 
-    if (status.includes("transit")) return getShipmentIcon();
+    if (
+  status.includes("transit") ||
+  status.includes("shipped")
+) {
+  return getShipmentIcon();
+}
 
     if (status === "out for delivery") return Truck;
 
